@@ -1,0 +1,24 @@
+# Local tools, game-derived analysis and inactive developer utilities
+/tools/
+/analysis/
+/src/Inspect/
+/src/Bridge/
+/dist/
+**/bin/
+**/obj/
+# Runtime and private diagnostics
+/PhasmoTimer.exe
+/PhasmoTimer.dll
+/PhasmoTimer.deps.json
+/PhasmoTimer.runtimeconfig.json
+/Core.dll
+/settings.json
+/game-path.txt
+/logs/
+/*probe*.json
+/sync-status.json
+/smoke*.json
+/ui-*.png
+/cleanup-report.json
+.vs/
+*.user

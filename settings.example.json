@@ -1,0 +1,28 @@
+{
+  "Language": "zh-CN",
+  "Automatic": true,
+  "Sound": false,
+  "TrainingGhostVisible": false,
+  "Opacity": 1,
+  "BackgroundOpacity": 0.3,
+  "WindowLeft": null,
+  "WindowTop": null,
+  "GhostSpeedPercent": 100,
+  "CooldownMilestones": [
+    20,
+    25
+  ],
+  "Hotkeys": {
+    "IncenseStart": "F6",
+    "HuntToggle": "F7",
+    "CrucifixStart": "F8",
+    "IncenseCancel": "F9",
+    "HuntCancel": "SHIFT+F7",
+    "CrucifixCancel": "SHIFT+F8",
+    "ResetAll": "SHIFT+F9",
+    "ToggleWindow": "SHIFT+F6",
+    "ToggleDetails": "SHIFT+F10",
+    "SpeedTap": "F10",
+    "SpeedClear": "SHIFT+F11"
+  }
+}
