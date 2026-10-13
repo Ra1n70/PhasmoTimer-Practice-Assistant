@@ -9,6 +9,15 @@ public sealed class UiLocalizer
 {
     sealed class TextState { public string Canonical = "", Displayed = ""; }
     readonly ConditionalWeakTable<DependencyObject, Dictionary<DependencyProperty, TextState>> states = new();
+    // Live event callbacks must translate before assigning, so no intermediate language is visible.
+    public void SetText(DependencyObject node, DependencyProperty property, string canonical, string language)
+    {
+        var properties = states.GetOrCreateValue(node);
+        if(!properties.TryGetValue(property, out var state)) properties[property] = state = new TextState();
+        state.Canonical = canonical;
+        state.Displayed = Localization.Translate(canonical, language);
+        if(!Equals(node.GetValue(property), state.Displayed)) node.SetValue(property, state.Displayed);
+    }
     void Text(DependencyObject node, DependencyProperty property, string language)
     {
         if(node.GetValue(property) is not string value) return;

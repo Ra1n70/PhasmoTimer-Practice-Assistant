@@ -21,8 +21,7 @@ function Write-TaskZip($destination, $files, $settingsLanguage) {
 }
 $taskRuntime=@('PhasmoTimer.exe','PhasmoTimer.dll','PhasmoTimer.deps.json','PhasmoTimer.runtimeconfig.json','Core.dll','README.md','README.zh-CN.md','settings.example.json')
 $taskReleaseFiles=@($taskRuntime | ForEach-Object {$taskPath=Join-Path $PSScriptRoot $_;if(-not(Test-Path -LiteralPath $taskPath)){throw "Missing runtime file: $_. Run build.ps1 first."};[PSCustomObject]@{FullName=$taskPath;Name=$_}})
-Write-TaskZip (Join-Path $taskDist 'PhasmoTimer-en.zip') $taskReleaseFiles 'en'
-Write-TaskZip (Join-Path $taskDist 'PhasmoTimer-zh-CN.zip') $taskReleaseFiles 'zh-CN'
+Write-TaskZip (Join-Path $taskDist 'PhasmoTimer.zip') $taskReleaseFiles 'zh-CN'
 $taskSourceFiles=@(@('README.md','README.zh-CN.md','.gitignore','NuGet.Config','build.ps1','package.ps1','settings.example.json') | ForEach-Object {[PSCustomObject]@{FullName=(Join-Path $PSScriptRoot $_);Name=$_}})
 foreach($taskProject in @('Core','Desktop','Tests')) {
     $taskProjectRoot=Join-Path $PSScriptRoot "src\$taskProject"
@@ -31,4 +30,4 @@ foreach($taskProject in @('Core','Desktop','Tests')) {
     } | ForEach-Object {[PSCustomObject]@{FullName=$_.FullName;Name=$_.FullName.Substring($PSScriptRoot.Length+1).Replace('\','/')}})
 }
 Write-TaskZip (Join-Path $taskDist 'PhasmoTimer-source.zip') $taskSourceFiles $null
-Get-ChildItem -LiteralPath $taskDist -Filter 'PhasmoTimer-*.zip' | Select-Object Name,Length
+Get-Item -LiteralPath (Join-Path $taskDist 'PhasmoTimer.zip'),(Join-Path $taskDist 'PhasmoTimer-source.zip') | Select-Object Name,Length

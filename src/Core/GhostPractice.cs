@@ -13,7 +13,7 @@ public static class GhostPracticeMemory
         "幽灵 Yurei", "赤鬼 Oni", "妖怪 Yokai", "寒魔 Hantu", "御灵 Goryo",
         "鬼婴 Myling", "怨灵 Onryo", "孪魂 The Twins", "雷魂 Raiju", "幻妖 Obake",
         "拟魂 Mimic", "魔洛伊 Moroi", "雾影 Deogen", "刹耶 Thaye", null,
-        "Gallu", "Dayan", "Obambo", "盲灵 Kormos", "阿斯旺 Aswang", "界灵 Deildegast"
+        "Gallu", "Dayan", "奥班博 Obambo", "盲灵 Kormos", "阿斯旺 Aswang", "界灵 Deildegast"
     };
     public static string? Name(int? id) => id is {} value && value >= 0 && value < names.Length ? names[value] : null;
     public static bool Supported(GameBuild? build) => build?.BuildId == "25811160" && GameBuild.Find(build.Hash) == build;

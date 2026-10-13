@@ -24,13 +24,13 @@ This is an unofficial tool, not affiliated with Kinetic Games. Reading game memo
 
 ## Run
 
-1. Extract `PhasmoTimer-en.zip` or `PhasmoTimer-zh-CN.zip` into a writable folder, such as your Desktop. Keep all extracted files together; the EXE alone is not sufficient.
+1. Extract `PhasmoTimer.zip` into a writable folder, such as your Desktop. Keep all extracted files together; the EXE alone is not sufficient.
 2. Run `PhasmoTimer.exe`, then start Phasmophobia (or use **Launch game**). A borderless/windowed game mode is recommended if exclusive fullscreen hides the overlay.
 3. Expand with **Shift+F10**. Set the ghost speed multiplier to match your difficulty. Enable practice display only when appropriate.
 
 **No SDK is needed to run the helper.** Try launching it first. Only if Windows reports a missing .NET runtime, install the **Windows x64 .NET 6 Desktop Runtime** from [Microsoft](https://dotnet.microsoft.com/en-us/download/dotnet/6.0). The SDK mentioned below is only for developers building from source.
 
-Both release packages contain the same bilingual program. Their initial language differs; both can switch languages. No Steam installation path edits or teammate installation are required. The helper follows the local game process: when the game exits it resets/hides, and when the game restarts it reappears. It must remain running for this behavior. Running the EXE again brings the existing window back.
+One download contains both languages. It starts in Simplified Chinese; choose English / 简体中文 in the expanded panel to switch languages. No Steam installation path edits or teammate installation are required. The helper follows the local game process: when the game exits it resets/hides, and when the game restarts it reappears. It must remain running for this behavior. Running the EXE again brings the existing window back.
 
 ## Default hotkeys
 
@@ -65,6 +65,6 @@ On Windows x64, install the .NET 6 SDK, then run:
 .\package.ps1
 ```
 
-Close the helper before building. `build.ps1` builds the desktop app, runs the Core checks and copies the five runtime files to the project root. It uses `tools/sdk/dotnet.exe` if locally available, otherwise `dotnet` from PATH. `package.ps1` creates the two release ZIPs and a clean source ZIP in `dist/` using explicit file allowlists.
+Close the helper before building. `build.ps1` builds the desktop app, runs the Core checks and copies the five runtime files to the project root. It uses `tools/sdk/dotnet.exe` if locally available, otherwise `dotnet` from PATH. `package.ps1` creates one bilingual runtime ZIP (`PhasmoTimer.zip`) and a clean source ZIP in `dist/` using explicit file allowlists.
 
-The public source consists of `src/Core` (timers, read-only memory and language resources), `src/Desktop` (overlay and automatic reader), and `src/Tests` (checks and optional live diagnostic probes). `tools/`, `analysis/`, personal diagnostics and build caches are excluded. Put source files in the GitHub repository; attach the runtime ZIPs to a GitHub Release.
+The public source consists of `src/Core` (timers, read-only memory and language resources), `src/Desktop` (overlay and automatic reader), and `src/Tests` (checks and optional live diagnostic probes). `tools/`, `analysis/`, personal diagnostics and build caches are excluded. Put source files in the GitHub repository; attach the runtime ZIP to a GitHub Release.

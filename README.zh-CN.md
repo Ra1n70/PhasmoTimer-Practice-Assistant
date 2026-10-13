@@ -24,13 +24,13 @@
 
 ## 使用方法
 
-1. 将 `PhasmoTimer-zh-CN.zip` 或 `PhasmoTimer-en.zip` 解压到桌面等可写目录。保留解压后的全部文件，不能只发送一个 EXE。
+1. 将 `PhasmoTimer.zip` 解压到桌面等可写目录。保留解压后的全部文件，不能只发送一个 EXE。
 2. 直接打开 `PhasmoTimer.exe`，再启动游戏，也可以点“启动游戏”。如果独占全屏遮住小窗，可改用无边框/窗口模式。
 3. 用 **Shift+F10** 展开面板。鬼速倍率要与所选难度一致，练习鬼种显示按需开启。
 
 **普通使用不需要安装 SDK。** 请先直接启动；只有在系统提示缺少 .NET 运行库时，才需要安装 [微软 Windows x64 .NET 6 Desktop Runtime](https://dotnet.microsoft.com/en-us/download/dotnet/6.0)。下方的 SDK 说明仅供自行编译源码的开发者使用。
 
-两个发布包使用相同的双语程序，只是初始语言不同，均可在界面切换。不需要修改 Steam 安装路径，也不需要队友安装。助手运行时跟随本机游戏：游戏退出后清空并隐藏，重新启动游戏后再显示；助手需要保持运行。再次双击 EXE 会恢复已有窗口。
+只需下载一个双语运行包，默认简体中文，可在展开面板顶部选择 English / 简体中文切换语言。不需要修改 Steam 安装路径，也不需要队友安装。助手运行时跟随本机游戏：游戏退出后清空并隐藏，重新启动游戏后再显示；助手需要保持运行。再次双击 EXE 会恢复已有窗口。
 
 ## 默认快捷键
 
@@ -65,6 +65,6 @@
 .\package.ps1
 ```
 
-构建前先关闭助手。`build.ps1` 构建程序、运行 Core 检查，并将五个运行文件复制到项目根目录；本机有 `tools/sdk/dotnet.exe` 时优先使用，否则使用系统 PATH 中的 `dotnet`。`package.ps1` 按明确的文件清单，在 `dist/` 生成两个运行 ZIP 和一个干净源码 ZIP。
+构建前先关闭助手。`build.ps1` 构建程序、运行 Core 检查，并将五个运行文件复制到项目根目录；本机有 `tools/sdk/dotnet.exe` 时优先使用，否则使用系统 PATH 中的 `dotnet`。`package.ps1` 按明确的文件清单，在 `dist/` 生成一个双语运行 ZIP（`PhasmoTimer.zip`）和一个干净源码 ZIP。
 
 公开源码由 `src/Core`（计时、只读内存与翻译资源）、`src/Desktop`（小窗与自动同步）、`src/Tests`（检查及可选实时诊断）组成。开发工具、游戏适配分析资料、个人诊断和编译缓存不纳入发布。源码文件用于 GitHub 仓库，运行 ZIP 可作为 GitHub Release 附件。

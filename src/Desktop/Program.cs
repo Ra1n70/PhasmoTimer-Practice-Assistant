@@ -285,9 +285,10 @@ public sealed class TimerWindow : Window
         trainingLine.Visibility=settings.TrainingGhostVisible?Visibility.Visible:Visibility.Collapsed;
         string? name=automaticError.Length==0?practice.Current(settings.TrainingGhostVisible,role,now):null;
         string message=name??(automaticError.Length>0?"读取不可用":"等待调查 / 鬼种数据");
-                trainingLine.Text=(role=="客机"?"客机参考：":"练习鬼种：")+message;
-        trainingLine.ToolTip=role=="客机"?"客机显示同步的行为类型；拟魂可能显示正在模仿的鬼种。关闭开关即隐藏并停止读取。":
+        localizer.SetText(trainingLine,TextBlock.TextProperty,(role=="客机"?"客机参考：":"练习鬼种：")+message,settings.Language);
+        string tooltip=role=="客机"?"客机显示同步的行为类型；拟魂可能显示正在模仿的鬼种。关闭开关即隐藏并停止读取。":
             "练习模式：直接显示本局原始鬼种。单人、主机均可用；关闭开关即隐藏并停止读取。";
+        localizer.SetText(trainingLine,FrameworkElement.ToolTipProperty,tooltip,settings.Language);
     }
     void PruneIncense(double now)
     {
@@ -646,6 +647,52 @@ public sealed class TimerWindow : Window
         ShowHotkeys();
         bool englishHotkeys=hotkeyHelp.Text.Contains("Record incense ignition: F6") && !hotkeyHelp.Text.Contains("圣木");
         ShowHotkeys();
+        // Regression: Receive runs between 100ms ticks. Inspect immediately, before Tick can hide a wrong-language assignment.
+        bool practiceLanguageStable=true,obamboChinese=false,obamboEnglish=false;
+        int trainingEventChecks=0;
+        bool HasChinese(string text)=>System.Text.RegularExpressions.Regex.IsMatch(text,"[\u4e00-\u9fff]");
+        EventHandler observeTrainingText=(_,_)=>{
+            if(settings.Language==Localization.English && HasChinese(trainingLine.Text))practiceLanguageStable=false;
+        };
+        EventHandler observeTrainingTooltip=(_,_)=>{
+            if(settings.Language==Localization.English && HasChinese(trainingLine.ToolTip?.ToString()??""))practiceLanguageStable=false;
+        };
+        var textChanges=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty,typeof(TextBlock));
+        var tooltipChanges=System.ComponentModel.DependencyPropertyDescriptor.FromProperty(FrameworkElement.ToolTipProperty,typeof(TextBlock));
+        textChanges.AddValueChanged(trainingLine,observeTrainingText);tooltipChanges.AddValueChanged(trainingLine,observeTrainingTooltip);
+        try
+        {
+            foreach(int selectedLanguage in new[]{1,0,1})
+            {
+                languageChoice.SelectedIndex=selectedLanguage;
+                for(int i=0;i<12;i++)
+                {
+                    int ghost=i%2==0?27:30;
+                    Receive(new BridgeEvent{Session=session,Kind="training",Role="客机",InInvestigation=true,TrainingGhostId=ghost});
+                    string expected=Localization.Translate("客机参考："+GhostPracticeMemory.Name(ghost),settings.Language);
+                    practiceLanguageStable &= trainingLine.Text==expected;
+                    if(settings.Language==Localization.English)practiceLanguageStable &= !HasChinese(trainingLine.ToolTip!.ToString()!);
+                    trainingEventChecks++;
+                    if(ghost==27 && selectedLanguage==0)obamboChinese |= trainingLine.Text=="客机参考：奥班博 Obambo";
+                    if(ghost==27 && selectedLanguage==1)obamboEnglish |= trainingLine.Text=="Guest reference: Obambo";
+                    if(i==0&&!smokeMismatch)SavePreview(selectedLanguage==0?"ui-obambo-chinese-preview.png":"ui-obambo-english-preview.png");
+                    Tick();practiceLanguageStable &= trainingLine.Text==expected;
+                }
+            }
+            Receive(new BridgeEvent{Session=session,Kind="training",Role="客机",InInvestigation=false,TrainingGhostId=27});
+            practiceLanguageStable &= trainingLine.Text=="Guest reference: Waiting for investigation / ghost data";
+            trainingSwitch.IsChecked=false;
+            Receive(new BridgeEvent{Session=session,Kind="training",Role="客机",InInvestigation=true,TrainingGhostId=27});
+            practiceLanguageStable &= trainingLine.Visibility==Visibility.Collapsed && !HasChinese(trainingLine.Text);
+            trainingSwitch.IsChecked=true;
+            Receive(new BridgeEvent{Session=session,Kind="training",Role="客机",InInvestigation=true,TrainingGhostId=30});
+            practiceLanguageStable &= trainingLine.Text=="Guest reference: Deildegast";
+        }
+        finally
+        {
+            textChanges.RemoveValueChanged(trainingLine,observeTrainingText);tooltipChanges.RemoveValueChanged(trainingLine,observeTrainingTooltip);
+        }
+        if(!practiceLanguageStable||!obamboChinese||!obamboEnglish)throw new InvalidOperationException("Training event language must remain selected before the next tick");
         if(!smokeMismatch){SavePreview("ui-english-preview.png");details.Visibility=Visibility.Visible;SetBackgroundOpacity(settings.BackgroundOpacity);SavePreview("ui-english-expanded-preview.png");}
         languageChoice.SelectedIndex=0;
         bool chineseRestored=trainingLine.Text=="客机参考：界灵 Deildegast" && trainingSwitch.Content.ToString()=="练习模式：显示鬼种" && attemptSummary.Text.Contains("猎杀间隔");
@@ -653,7 +700,7 @@ public sealed class TimerWindow : Window
         trainingSwitch.IsChecked=false;details.Visibility=Visibility.Collapsed;SetBackgroundOpacity(settings.BackgroundOpacity);Tick();
         automaticError=savedAutomaticError;Tick();
         if(!englishUi||!englishHotkeys||!chineseRestored||!languageKeepsState)throw new InvalidOperationException("Runtime language switching UI failed");
-        File.WriteAllText(Path.Combine(root,smokeMismatch?"smoke-version-mismatch.json":"smoke-test.json"),JsonSerializer.Serialize(new{EnglishUi=englishUi,EnglishHotkeys=englishHotkeys,ChineseRestored=chineseRestored,LanguageKeepsState=languageKeepsState,WindowLoaded=IsLoaded,Width=ActualWidth,Height=ActualHeight,Transparent=AllowsTransparency,ErrorVisible=syncError.Visibility==Visibility.Visible,BackgroundOpacity=settings.BackgroundOpacity,RegisteredHotkeys=actions.Count,TapSpeed=tapEstimate,SpeedClearWorks=speedCleared,HuntStopped=huntStopped,HuntStoppedText=stoppedHunt,SlowHint=slowHint,NormalizedHint=normalizedHint,FastHint=fastHint,MissingHintHidden=missingHintHidden,IncenseBeforeCancel=incenseBefore,IncenseAfterCancel=incenseAfter,IntervalVisible=attemptSummary.Visibility==Visibility.Visible,HuntTimingVisible=huntTimingVisible,HuntTimingFrozen=huntTimingFrozen,ExpiredIgnitionCancelled=expiredIgnitionCancelled,PracticeVisible=practiceVisible,PracticeOff=practiceOff,PracticeGuestVisible=practiceGuestVisible,PracticeHostVisible=practiceHostVisible,PracticeGuestOff=practiceGuestOff,PracticeReset=practiceReset,ExpandedRecordRowsAfterCancel=incenseRows.Count,IncenseActive=engine[TimerKind.Incense].Active,HuntActive=engine[TimerKind.Hunt].Active,CrucifixActive=engine[TimerKind.Crucifix].Active}));
+        File.WriteAllText(Path.Combine(root,smokeMismatch?"smoke-version-mismatch.json":"smoke-test.json"),JsonSerializer.Serialize(new{PracticeLanguageStable=practiceLanguageStable,TrainingEventChecks=trainingEventChecks,ObamboChinese=obamboChinese,ObamboEnglish=obamboEnglish,EnglishUi=englishUi,EnglishHotkeys=englishHotkeys,ChineseRestored=chineseRestored,LanguageKeepsState=languageKeepsState,WindowLoaded=IsLoaded,Width=ActualWidth,Height=ActualHeight,Transparent=AllowsTransparency,ErrorVisible=syncError.Visibility==Visibility.Visible,BackgroundOpacity=settings.BackgroundOpacity,RegisteredHotkeys=actions.Count,TapSpeed=tapEstimate,SpeedClearWorks=speedCleared,HuntStopped=huntStopped,HuntStoppedText=stoppedHunt,SlowHint=slowHint,NormalizedHint=normalizedHint,FastHint=fastHint,MissingHintHidden=missingHintHidden,IncenseBeforeCancel=incenseBefore,IncenseAfterCancel=incenseAfter,IntervalVisible=attemptSummary.Visibility==Visibility.Visible,HuntTimingVisible=huntTimingVisible,HuntTimingFrozen=huntTimingFrozen,ExpiredIgnitionCancelled=expiredIgnitionCancelled,PracticeVisible=practiceVisible,PracticeOff=practiceOff,PracticeGuestVisible=practiceGuestVisible,PracticeHostVisible=practiceHostVisible,PracticeGuestOff=practiceGuestOff,PracticeReset=practiceReset,ExpandedRecordRowsAfterCancel=incenseRows.Count,IncenseActive=engine[TimerKind.Incense].Active,HuntActive=engine[TimerKind.Hunt].Active,CrucifixActive=engine[TimerKind.Crucifix].Active}));
     }
     void SavePreview(string fileName)
     {
