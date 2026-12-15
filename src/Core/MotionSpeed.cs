@@ -1,18 +1,18 @@
 ﻿using System.Numerics;
 namespace PhasmoTimer;
 
-// Verified against this UnityPlayer hash's Transform.get_position_Injected (0x110EF0)
-// and world-position helper (0x670D70). Read only: never call Unity or complete its jobs.
+// Transform.get_position_Injected / world position: 0x110EF0 / 0x670D70 on the older player,
+// 0xC4820 / 0x63F200 on Unity 6. The index follows the data pointer in both layouts.
 public static class UnityPositionMemory
 {
     static bool Valid(Vector3 p) => float.IsFinite(p.X) && float.IsFinite(p.Y) && float.IsFinite(p.Z) &&
         Math.Abs(p.X)<100000 && Math.Abs(p.Y)<100000 && Math.Abs(p.Z)<100000;
     static Vector3 Vector(byte[] b,int at) => new(BitConverter.ToSingle(b,at),BitConverter.ToSingle(b,at+4),BitConverter.ToSingle(b,at+8));
-    public static Vector3? Read(IReadMemory m,long transform)
+    public static Vector3? Read(IReadMemory m,long transform,int dataOffset)
     {
         if(m.ClassName(transform)!="Transform")return null;
-        long native=m.Ptr(transform+0x10),data=m.Ptr(native+0x38);
-        int? index=m.Int(native+0x40);
+        long native=m.Ptr(transform+0x10),data=m.Ptr(native+dataOffset);
+        int? index=m.Int(native+dataOffset+8);
         if(native==0||data==0||index is null or <0 or >65535)return null;
         long matrices=m.Ptr(data+0x18),parents=m.Ptr(data+0x20);
         if(matrices==0||parents==0)return null;
@@ -29,7 +29,7 @@ public static class UnityPositionMemory
             if(parent==-1)
             {
                 // Reallocation/scene changes must not produce a position assembled from two hierarchies.
-                return m.Ptr(native+0x38)==data && m.Int(native+0x40)==index &&
+                return m.Ptr(native+dataOffset)==data && m.Int(native+dataOffset+8)==index &&
                     m.Ptr(data+0x18)==matrices && m.Ptr(data+0x20)==parents ? position : null;
             }
             if(parent is <0 or >65535 || !seen.Add(parent.Value))return null;

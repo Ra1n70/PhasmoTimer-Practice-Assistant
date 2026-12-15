@@ -28,7 +28,7 @@ public static class MemoryLayout
     public static long Ptr(this IReadMemory m,long address){var b=m.Read(address,8);return b==null?0:BitConverter.ToInt64(b,0);}
     public static int? Int(this IReadMemory m,long address){var b=m.Read(address,4);return b==null?null:BitConverter.ToInt32(b,0);}
     public static bool? Flag(this IReadMemory m,long address){var b=m.Read(address,1);return b==null?null:b[0]!=0;}
-    // Hunting RPC (Build 25327237 RVA 0x205D020; Build 25777209 RVA 0x2172F10; Build 25811160 RVA 0x2022400) stores its bool argument at GhostAI+0xF3 on every client.
+    // Hunting RPC (Build 25327237 RVA 0x205D020; Build 25777209 RVA 0x2172F10; Build 25811160 RVA 0x2022400; Build 27241650 RVA 0x12E2920) stores its bool argument at GhostAI+0xF3 on every client.
     // GhostAI+0x30 is the owner-only AI state and does not track hunts on a guest.
     public static bool? HuntActive(this IReadMemory m,long ghost)
     {

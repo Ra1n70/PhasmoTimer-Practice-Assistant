@@ -140,7 +140,7 @@ public sealed class AutomaticReader
             huntReadable=hunting.HasValue;
             if(speedSupported && hunting==true)
             {
-                var position=GhostSpeedMemory.ReadPosition(m,ghost);
+                var position=GhostSpeedMemory.ReadPosition(m,ghost,build);
                 ghostSpeed=motion.Observe(ghost,position,Stopwatch.GetTimestamp()/(double)Stopwatch.Frequency);
                 speedDetail=position==null?"位置读取不可用；F10 跟脚步敲":
                     ghostSpeed.HasValue?(ghostSpeed.Value==0?"自动位移 · 暂未移动":"自动位移估算 · 约1秒"):"自动测速采样中";
@@ -156,13 +156,13 @@ public sealed class AutomaticReader
             foreach(long obj in incense.ToArray())
             {
                 if(m.Ptr(obj+0x10)==0){incense.Remove(obj);continue;}
-                bool? lit=m.Flag(obj+0x281);
+                bool? lit=m.Flag(obj+build.IncenseLitOffset);
                 if(lit is not null)foreach(var kind in tracker.Incense(obj,lit.Value))Event(kind,"圣木点燃；未检测是否对鬼生效");
             }
             foreach(long obj in crucifixes.ToArray())
             {
                 if(m.Ptr(obj+0x10)==0){crucifixes.Remove(obj);continue;}
-                int? remaining=m.Int(obj+0x410);
+                int? remaining=m.Int(obj+build.CrucifixUsesOffset);
                 if(remaining is >=0 and <=3)foreach(var kind in tracker.Crucifix(obj,remaining.Value))Event(kind,"检测到十字架消耗");
             }
         }

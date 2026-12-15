@@ -39,9 +39,20 @@ public sealed class FootstepMeter
 public static class GhostSpeedMemory
 {
     public const string UnityHash = "CD106E0F8A54C36EE741494EA2C557752890055220A825CE49B0FDF87D50C496";
-    public static bool Supported(GameBuild build, string unityHash) =>
-        (build.BuildId is "25777209" or "25811160") && string.Equals(UnityHash, unityHash, StringComparison.OrdinalIgnoreCase);
-    public static System.Numerics.Vector3? ReadPosition(IReadMemory m,long ghost) => UnityPositionMemory.Read(m,m.Ptr(ghost+0xB0));
+    public const string Unity6Hash = "655A5322950387A3F394CA8D0FA0ED0350EE9AE9F8A9B9E6A501D192E1F8E0BD";
+    public static bool Supported(GameBuild build, string unityHash)
+    {
+        string? expected = build.BuildId switch
+        {
+            "25777209" or "25811160" => UnityHash,
+            "27241650" => Unity6Hash,
+            _ => null
+        };
+        return expected != null && expected.Equals(unityHash, StringComparison.OrdinalIgnoreCase)
+            && GameBuild.Find(build.Hash) == build;
+    }
+    public static System.Numerics.Vector3? ReadPosition(IReadMemory m,long ghost,GameBuild build) =>
+        UnityPositionMemory.Read(m,m.Ptr(ghost+0xB0),build.TransformDataOffset);
     // Diagnostic only. A guest can leave this setting at the default; do not display it as measured speed.
     // Verified UnityPlayer get_speed RVA 0x6AF90 reads NavMeshAgent native cached pointer + 0x50.
     // This is the commanded movement speed, not displacement / time and not ghost identity.

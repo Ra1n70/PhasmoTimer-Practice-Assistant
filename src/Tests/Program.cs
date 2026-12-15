@@ -59,10 +59,10 @@ if(args.Contains("--probe-motion"))
         long ghost=remote.Ptr(level+0x40);
         if(remote.ClassName(ghost)=="GhostAI")
         {
-            var position=GhostSpeedMemory.ReadPosition(remote,ghost);if(position.HasValue)positionsRead++;
+            var position=GhostSpeedMemory.ReadPosition(remote,ghost,build);if(position.HasValue)positionsRead++;
             if(remote.HuntActive(ghost)==true)huntingFrames++;
             if(motionProbe.Observe(ghost,position,clock.Elapsed.TotalSeconds) is {} actual)observedSpeeds.Add(actual);
-            if(GhostSpeedMemory.ReadSetting(remote,ghost) is {} setting)commandedSpeeds.Add(setting);
+            if(build.BuildId is "25777209" or "25811160" && GhostSpeedMemory.ReadSetting(remote,ghost) is {} setting)commandedSpeeds.Add(setting);
         }
         else motionProbe.Reset();
         Thread.Sleep(50);
@@ -285,6 +285,17 @@ Check(SpeedReference.Compare(1.7,0)==null,"invalid difficulty factor has no hint
 var octoberBuild=GameBuild.Find("E300EDA993F2479922628F1B44F59E60C156C240F5A07C7289C4BD0FE4B790C8");
 Check(octoberBuild is {BuildId:"25811160",LevelRva:0x6413350,PhotonRva:0x6439210,GhostControllerRva:0x6475E38},"October update selects its newly verified entry addresses");
 Check(GhostSpeedMemory.Supported(octoberBuild!,GhostSpeedMemory.UnityHash)&&!GhostSpeedMemory.Supported(octoberBuild!,"unknown"),"October speed reader remains gated by exact Unity hash");
+var decemberBuild=GameBuild.Find("47FFA8851033A8575CD4DEC5831C3F6007BD66ECDE111B6E7576D76E0F86A4FA")!;
+Check(decemberBuild is {BuildId:"27241650",LevelRva:0x6A28108,PhotonRva:0x69A5ED0,GhostControllerRva:0x69E3180},"December entry addresses");
+Check(GhostSpeedMemory.Supported(decemberBuild!,GhostSpeedMemory.Unity6Hash),"December paired player");
+Check(!GhostSpeedMemory.Supported(octoberBuild!,GhostSpeedMemory.Unity6Hash)&&
+      !GhostSpeedMemory.Supported(decemberBuild!,GhostSpeedMemory.UnityHash),"different Unity generations cannot be mixed");
+Check(!GhostSpeedMemory.Supported(decemberBuild! with {TransformDataOffset=0x38},GhostSpeedMemory.Unity6Hash),"reject unverified layout");
+var gear=new FakeMemory();
+gear.Put(0x110000,new byte[0x440]);gear.Put(0x120000,new byte[0x440]);
+gear.Byte(0x11028A,1);gear.Int(0x120418,1);gear.Int(0x120410,2);
+Check(gear.Flag(0x110000+decemberBuild!.IncenseLitOffset)==true && gear.Int(0x120000+decemberBuild.CrucifixUsesOffset)==1,"new equipment fields");
+Check(gear.Flag(0x110000+octoberBuild!.IncenseLitOffset)==false && gear.Int(0x120000+octoberBuild.CrucifixUsesOffset)==2,"previous equipment fields");
 var movement=new MotionSpeedMeter();
 double? observed=null;
 for(int i=0;i<=40;i++)observed=movement.Observe(1,new System.Numerics.Vector3((float)(i*0.05*1.7),0,0),i*0.05);
@@ -311,16 +322,20 @@ float rootRotation=(float)Math.Sqrt(0.5);
 float[] matrixData={1,0,0,0,0,0,0,1,1,1,1,0,10,2,5,0,0,0,rootRotation,rootRotation,2,3,4,0};
 var matrixBytes=new byte[96];for(int i=0;i<matrixData.Length;i++)BitConverter.GetBytes(matrixData[i]).CopyTo(matrixBytes,i*4);
 worldMemory.Put(0xB6000,matrixBytes);worldMemory.Put(0xB7000,new byte[8]);worldMemory.Int(0xB7000,1);worldMemory.Int(0xB7004,-1);
-Check(UnityPositionMemory.Read(worldMemory,0xB1000) is {} hierarchyPosition&&System.Numerics.Vector3.Distance(hierarchyPosition,new(10,4,5))<0.001,"world position composes parent translation, rotation and scale");
+Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset) is {} hierarchyPosition&&System.Numerics.Vector3.Distance(hierarchyPosition,new(10,4,5))<0.001,"world position composes parent translation, rotation and scale");
+worldMemory.Put(0xB8000,new byte[256]);worldMemory.Long(0xB80B0,0xB1000);
+Check(GhostSpeedMemory.ReadPosition(worldMemory,0xB8000,decemberBuild)==null,"Unity 6 never falls back to old pointers");
+worldMemory.Long(0xB4028,0xB5000);worldMemory.Int(0xB4030,0);
 worldMemory.Int(0xB4040,1);
-Check(UnityPositionMemory.Read(worldMemory,0xB1000)==new System.Numerics.Vector3(10,2,5),"root position needs no parent transform");
+Check(GhostSpeedMemory.ReadPosition(worldMemory,0xB8000,decemberBuild) is {} child && System.Numerics.Vector3.Distance(child,new(10,4,5))<0.001,"Unity 6 selects the child while legacy layout selects the root");
+Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset)==new System.Numerics.Vector3(10,2,5),"root position needs no parent transform");
 worldMemory.Int(0xB4040,0);worldMemory.Int(0xB7004,0);
-Check(UnityPositionMemory.Read(worldMemory,0xB1000)==null,"cyclic hierarchy rejected");
+Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset)==null,"cyclic hierarchy rejected");
 worldMemory.Int(0xB7004,-1);worldMemory.Int(0xB6040,BitConverter.SingleToInt32Bits(float.NaN));
-Check(UnityPositionMemory.Read(worldMemory,0xB1000)==null,"invalid parent rotation rejected");
+Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset)==null,"invalid parent rotation rejected");
 worldMemory.Int(0xB4040,65536);
-Check(UnityPositionMemory.Read(worldMemory,0xB1000)==null,"implausible native transform index rejected");
-Check(UnityPositionMemory.Read(worldMemory,0xC0000)==null,"unreadable transform rejected");
+Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset)==null,"implausible native transform index rejected");
+Check(UnityPositionMemory.Read(worldMemory,0xC0000,octoberBuild.TransformDataOffset)==null,"unreadable transform rejected");
 // Practice reveal is restricted before identity reads, and cross-checks independently held state.
 var practiceBuild=GameBuild.Find("E300EDA993F2479922628F1B44F59E60C156C240F5A07C7289C4BD0FE4B790C8")!;
 var noReads=new RejectReads();
@@ -349,6 +364,8 @@ Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true
 identityMemory.Int(0xD1028,0);identityMemory.Int(0xD3028,6);
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true,false)==6,"guest reads synchronized Mare even when controller kind is default Spirit");
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true)==null,"host still rejects non-Mimic inconsistent state");
+Check(GhostPracticeMemory.Read(identityMemory,decemberBuild,0xD1000,0xD2000,true,true,false)==6,"December guest behavior reference");
+Check(GhostPracticeMemory.Read(noReads,decemberBuild,0,0,false,true)==null,"December practice remains opt-in");
 identityMemory.Int(0xD1028,6);identityMemory.Int(0xD3028,19);
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true)==null,"inconsistent controller and info withheld");
 identityMemory.Int(0xD1028,24);identityMemory.Int(0xD3028,24);
