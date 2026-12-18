@@ -291,9 +291,14 @@ Check(GhostSpeedMemory.Supported(decemberBuild!,GhostSpeedMemory.Unity6Hash),"De
 Check(!GhostSpeedMemory.Supported(octoberBuild!,GhostSpeedMemory.Unity6Hash)&&
       !GhostSpeedMemory.Supported(decemberBuild!,GhostSpeedMemory.UnityHash),"different Unity generations cannot be mixed");
 Check(!GhostSpeedMemory.Supported(decemberBuild! with {TransformDataOffset=0x38},GhostSpeedMemory.Unity6Hash),"reject unverified layout");
+var patchBuild=GameBuild.Find("45A51A6E8AE592110BE68EB7DB43A1531E741BB116DE5F5AC48142B3B1DFE2B6")!;
+Check(patchBuild is {BuildId:"27442193",LevelRva:0x6977C40,PhotonRva:0x68F5208,GhostControllerRva:0x6932A58},"December patch selects its own type entries");
+Check(GhostSpeedMemory.Supported(patchBuild!,GhostSpeedMemory.Unity6Hash) &&
+      !GhostSpeedMemory.Supported(patchBuild!,GhostSpeedMemory.UnityHash),"December patch requires the matching Unity 6 player");
 var gear=new FakeMemory();
 gear.Put(0x110000,new byte[0x440]);gear.Put(0x120000,new byte[0x440]);
 gear.Byte(0x11028A,1);gear.Int(0x120418,1);gear.Int(0x120410,2);
+Check(gear.Flag(0x110000+patchBuild!.IncenseLitOffset)==true && gear.Int(0x120000+patchBuild.CrucifixUsesOffset)==1,"patched equipment uses Unity 6 offsets");
 Check(gear.Flag(0x110000+decemberBuild!.IncenseLitOffset)==true && gear.Int(0x120000+decemberBuild.CrucifixUsesOffset)==1,"new equipment fields");
 Check(gear.Flag(0x110000+octoberBuild!.IncenseLitOffset)==false && gear.Int(0x120000+octoberBuild.CrucifixUsesOffset)==2,"previous equipment fields");
 var movement=new MotionSpeedMeter();
@@ -327,6 +332,8 @@ worldMemory.Put(0xB8000,new byte[256]);worldMemory.Long(0xB80B0,0xB1000);
 Check(GhostSpeedMemory.ReadPosition(worldMemory,0xB8000,decemberBuild)==null,"Unity 6 never falls back to old pointers");
 worldMemory.Long(0xB4028,0xB5000);worldMemory.Int(0xB4030,0);
 worldMemory.Int(0xB4040,1);
+Check(GhostSpeedMemory.ReadPosition(worldMemory,0xB8000,patchBuild) is {} patchedChild &&
+      System.Numerics.Vector3.Distance(patchedChild,new(10,4,5))<0.001,"patched build selects the Unity 6 hierarchy");
 Check(GhostSpeedMemory.ReadPosition(worldMemory,0xB8000,decemberBuild) is {} child && System.Numerics.Vector3.Distance(child,new(10,4,5))<0.001,"Unity 6 selects the child while legacy layout selects the root");
 Check(UnityPositionMemory.Read(worldMemory,0xB1000,octoberBuild.TransformDataOffset)==new System.Numerics.Vector3(10,2,5),"root position needs no parent transform");
 worldMemory.Int(0xB4040,0);worldMemory.Int(0xB7004,0);
@@ -361,7 +368,10 @@ identityMemory.Int(0xD102C,9);identityMemory.Int(0xD302C,9);
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true)==20,"Mimic reveals true identity rather than imitated Demon");
 identityMemory.Int(0xD3028,9);
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true)==20,"host Mimic keeps original identity while synchronized kind is Demon");
+Check(GhostPracticeMemory.Read(identityMemory,patchBuild,0xD1000,0xD2000,true,true)==20,"patched host retains original Mimic identity");
 identityMemory.Int(0xD1028,0);identityMemory.Int(0xD3028,6);
+Check(GhostPracticeMemory.Read(identityMemory,patchBuild,0xD1000,0xD2000,true,true,false)==6,"patched guest reads synchronized reference");
+Check(GhostPracticeMemory.Read(noReads,patchBuild,0,0,false,true)==null,"patched build respects disabled practice");
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true,false)==6,"guest reads synchronized Mare even when controller kind is default Spirit");
 Check(GhostPracticeMemory.Read(identityMemory,practiceBuild,0xD1000,0xD2000,true,true)==null,"host still rejects non-Mimic inconsistent state");
 Check(GhostPracticeMemory.Read(identityMemory,decemberBuild,0xD1000,0xD2000,true,true,false)==6,"December guest behavior reference");

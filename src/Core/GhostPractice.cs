@@ -8,6 +8,7 @@ public static class GhostPracticeMemory
     // RVA 0x206C500 writes the transmitted current kind into both GhostInfo slots.
     // Guest answers are therefore labelled as reference, never asserted as original Mimic identity.
     // Build 27241650 retains the same layout (state change 0x1C1A9D0, sync 0x1536990).
+    // Build 27442193 also retains it (state change 0x1C0EE20, sync 0x15025C0).
     static readonly string?[] names = {
         "魂魄 Spirit", "魅影 Wraith", "幻影 Phantom", "捣蛋鬼 Poltergeist", "女妖 Banshee",
         "巨灵 Jinn", "梦魇 Mare", "亡魂 Revenant", "暗影 Shade", "恶魔 Demon",
@@ -17,7 +18,7 @@ public static class GhostPracticeMemory
         "Gallu", "达彦 Dayan", "奥班博 Obambo", "盲灵 Kormos", "阿斯旺 Aswang", "界灵 Deildegast"
     };
     public static string? Name(int? id) => id is {} value && value >= 0 && value < names.Length ? names[value] : null;
-    public static bool Supported(GameBuild? build) => (build?.BuildId is "25811160" or "27241650") && GameBuild.Find(build.Hash) == build;
+    public static bool Supported(GameBuild? build) => (build?.BuildId is "25811160" or "27241650" or "27442193") && GameBuild.Find(build.Hash) == build;
     public static int? Read(IReadMemory memory, GameBuild? build, long controller, long ghost, bool enabled, bool inInvestigation, bool authoritative = true)
     {
         // Gate before any identity-related memory reads, not just before drawing the UI.

@@ -45,7 +45,7 @@ public static class GhostSpeedMemory
         string? expected = build.BuildId switch
         {
             "25777209" or "25811160" => UnityHash,
-            "27241650" => Unity6Hash,
+            "27241650" or "27442193" => Unity6Hash,
             _ => null
         };
         return expected != null && expected.Equals(unityHash, StringComparison.OrdinalIgnoreCase)
